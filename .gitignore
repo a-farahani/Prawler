@@ -1,0 +1,8 @@
+node_modules
+__pycache__
+celerybeat-schedule*
+mongo_data/*
+redis_data/*
+logs
+performance-test.sh
+command.sh
