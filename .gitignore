@@ -6,3 +6,5 @@ redis_data/*
 logs
 performance-test.sh
 command.sh
+.env
+*/products/products-*T*Z.json

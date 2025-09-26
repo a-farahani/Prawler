@@ -8,7 +8,8 @@ services:
       - "80:80"
     volumes:
       - /etc/localtime:/etc/localtime:ro
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/logs:/var/log/nginx:rw
     deploy:
       resources:
         limits:
@@ -19,12 +20,23 @@ services:
           memory: 8M
     depends_on:
       - api
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://api:3000/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   api:
     image: prawler-api:latest
     container_name: api
     environment:
       - Timezone=Asia/Tehran
+      - PORT=3000
+      - NODE_ENV=production
+      - MONGO_URI=${MONGO_URI}
+      - DB_NAME=${DB_NAME}
+      - REDIS_URL=${REDIS_URL}
+      - LOG_LEVEL=${LOG_LEVEL}
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./api/logs:/usr/src/app/logs
@@ -39,15 +51,27 @@ services:
     depends_on:
       - mongo
       - redis
-  
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   importer:
     image: prawler-importer:latest
     container_name: importer
     environment:
       - Timezone=Asia/Tehran
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL}
+      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND}
+      - MONGO_URI=${MONGO_URI}
+      - DB_NAME=${DB_NAME}
+      - IMPORT_PRODUCTS_PATH=${IMPORT_PRODUCTS_PATH}
+      - IMPORT_CRON_HOUR=${IMPORT_CRON_HOUR}
+      - IMPORT_CRON_MINUTE=${IMPORT_CRON_MINUTE}
     volumes:
       - /etc/localtime:/etc/localtime:ro
-      - ./importer/products:/app/products
+      - ./importer/products:/app/products:rw
     deploy:
       resources:
         limits:
@@ -58,14 +82,20 @@ services:
           memory: 128M
     depends_on:
       - redis
+      - mongo
+    healthcheck:
+      test: ["CMD", "pgrep", "celery"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   mongo:
     image: mongo:8.0-noble
     container_name: mongo
     environment:
       - Timezone=Asia/Tehran
-      - MONGO_INITDB_ROOT_USERNAME=root
-      - MONGO_INITDB_ROOT_PASSWORD=example
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_INITDB_ROOT_USERNAME}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_INITDB_ROOT_PASSWORD}
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./mongo_data:/data/db
@@ -77,6 +107,11 @@ services:
         reservations:
           cpus: '0.50'
           memory: 128M
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   redis:
     image: redis:8.2.1-alpine3.22
@@ -84,8 +119,8 @@ services:
     container_name: redis
     environment:
       - Timezone=Asia/Tehran
-      - MAX_MEMORY=64mb
-      - MAX_MEMORY_POLICY=allkeys-lru
+      - MAXMEMORY=64mb
+      - MAXMEMORY_POLICY=allkeys-lru
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./redis_data:/data
@@ -97,3 +132,8 @@ services:
         reservations:
           cpus: '0.50'
           memory: 32M
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
