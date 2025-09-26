@@ -2,6 +2,7 @@ services:
   nginx:
     image: nginx:1.29.1-alpine3.22
     container_name: nginx
+    restart: always
     environment:
       - Timezone=Asia/Tehran
     ports:
@@ -29,6 +30,7 @@ services:
   api:
     image: prawler-api:latest
     container_name: api
+    restart: always
     environment:
       - Timezone=Asia/Tehran
       - PORT=3000
@@ -60,6 +62,7 @@ services:
   importer:
     image: prawler-importer:latest
     container_name: importer
+    restart: always
     environment:
       - Timezone=Asia/Tehran
       - CELERY_BROKER_URL=${CELERY_BROKER_URL}
@@ -92,6 +95,7 @@ services:
   mongo:
     image: mongo:8.0-noble
     container_name: mongo
+    restart: always
     environment:
       - Timezone=Asia/Tehran
       - MONGO_INITDB_ROOT_USERNAME=${MONGO_INITDB_ROOT_USERNAME}
@@ -117,6 +121,7 @@ services:
     image: redis:8.2.1-alpine3.22
     command: ["redis-server", "--appendonly", "yes"]
     container_name: redis
+    restart: always
     environment:
       - Timezone=Asia/Tehran
       - MAXMEMORY=64mb
